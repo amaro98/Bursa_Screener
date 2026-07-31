@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bursa Screener — Sign in</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+  <form class="login-card" method="post">
+    <div class="login-title">BURSA SCREENER</div>
+    <div class="login-sub">sign in to continue</div>
+    {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+    <input type="password" name="password" placeholder="Password" autofocus>
+    <button type="submit">▶ ENTER</button>
+  </form>
+</body>
+</html>

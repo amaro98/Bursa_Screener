@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: bursa-screener
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 1 --threads 8 --timeout 120 webapp.app:app
+    envVars:
+      - key: BURSA_APP_PASSWORD
+        sync: false
+      - key: BURSA_SECRET_KEY
+        generateValue: true

@@ -3,6 +3,11 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+# Bursa Screener scan outputs (regenerated on every run)
+bursa_raw_*.csv
+bursa_screener_*.csv
+bursa_screened_*.csv
+
 # C extensions
 *.so
 

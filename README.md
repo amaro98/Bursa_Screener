@@ -17,23 +17,55 @@ Stock screener applicable for Bursa Malaysia counters that automatically consoli
 
 ## Usage
 
+### Desktop (Tkinter)
+
 ```bash
-# Run full scan (all counters)
 python Bursa_Analysis.py
-
-# Limit to first N counters (for testing)
-python Bursa_Analysis.py --limit 50
-
-# Filter by keyword
-python Bursa_Analysis.py --search GLOVE
 ```
+
+### Web app
+
+Same interface (dark terminal look, live-updating scan, sortable results,
+CSV/Excel export), running in a browser so it's reachable from any device.
+
+```bash
+pip install -r requirements.txt
+python webapp/app.py          # http://localhost:5000
+```
+
+To protect it before exposing it to the internet, set a shared password:
+
+```bash
+export BURSA_APP_PASSWORD="choose-a-password"
+export BURSA_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+python webapp/app.py
+```
+
+Without `BURSA_APP_PASSWORD` set, the app has no login gate — fine for
+`localhost`, not for a public deployment.
+
+#### Deploying (e.g. Render)
+
+The repo includes a `Procfile` and `render.yaml`:
+
+1. Push this repo to GitHub.
+2. On [Render](https://render.com), New → Blueprint, point it at the repo
+   (it picks up `render.yaml` automatically).
+3. Set the `BURSA_APP_PASSWORD` env var when prompted (required — the
+   blueprint leaves it blank on purpose so it isn't committed to git).
+4. Deploy. You'll get a `https://<name>.onrender.com` URL reachable from
+   any device.
+
+Runs as a single worker process (`gunicorn -w 1 --threads 8`) since scan
+state lives in memory for one user — don't scale this to multiple
+workers/dynos without adding shared storage (e.g. Redis) for scan state.
 
 ---
 
 ## Requirements
 
 ```bash
-pip install yfinance pandas rich
+pip install -r requirements.txt
 ```
 
 ---
