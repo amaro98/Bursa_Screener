@@ -1,0 +1,1290 @@
+<title>Sales Gas Compressor OTS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ============ DCS CONSOLE — single committed theme (classic HMI) ============ */
+:root{
+  --ground:#232A28; --mimic:#0F7264; --mimic-dk:#0C5C50;
+  --chrome:#B9C0BC; --chrome-hi:#E9EDEB; --chrome-lo:#566059;
+  --navy:#0A246A; --ink:#10100E;
+  --vb-bg:#0A100E; --amber:#FFC63D; --lime:#45E86B; --alarm:#E13B2F; --warnY:#FFD52E;
+  --run:#2FBF57; --off:#8E9A95;
+  --penA:#56C8FF; --penB:#FFB03A; --pen3:#F07AE8; --pen4:#7DE8A8; --pen5:#FFE95E;
+  --trend-bg:#0B1512;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html{background:var(--ground)}
+body{
+  background:var(--ground); color:#E8ECEA;
+  font:12px Tahoma, Verdana, 'DejaVu Sans', sans-serif;
+  min-width:1520px;
+}
+button{font:11px Tahoma,Verdana,sans-serif; cursor:pointer}
+.mono{font-family:Consolas,'Lucida Console',monospace; font-variant-numeric:tabular-nums}
+
+/* --- chrome pieces --- */
+.b3d{
+  background:var(--chrome); color:var(--ink);
+  border:2px solid; border-color:var(--chrome-hi) var(--chrome-lo) var(--chrome-lo) var(--chrome-hi);
+  padding:3px 10px;
+}
+.b3d:active{border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo)}
+.b3d:focus-visible{outline:2px dashed #10305a; outline-offset:-4px}
+.b3d[disabled]{color:#7d8681; cursor:default}
+.b3d.on{background:#9fd9ae; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo)}
+.b3d.danger{background:#d8a09a}
+.panel{
+  background:var(--chrome); color:var(--ink);
+  border:2px solid; border-color:var(--chrome-hi) var(--chrome-lo) var(--chrome-lo) var(--chrome-hi);
+}
+.panel h3{
+  background:var(--navy); color:#fff; font-size:11px; font-weight:700;
+  padding:3px 8px; letter-spacing:.4px; display:flex; justify-content:space-between; align-items:center;
+}
+.inset{border:2px solid; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo)}
+.vb{
+  background:var(--vb-bg); color:var(--amber);
+  font:12px Consolas,'Lucida Console',monospace; font-variant-numeric:tabular-nums;
+  border:2px solid; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo);
+  padding:1px 5px; text-align:right; white-space:nowrap;
+}
+
+/* --- top bars --- */
+#menubar{
+  display:flex; align-items:center; gap:6px;
+  background:var(--chrome); color:var(--ink); padding:4px 8px;
+  border-bottom:2px solid var(--chrome-lo);
+}
+#menubar .title{
+  background:var(--navy); color:#fff; padding:3px 14px; font-weight:700; letter-spacing:.5px;
+}
+#menubar .sp{flex:1}
+#banner{
+  display:flex; align-items:center; gap:8px;
+  background:#3a3f3d; padding:4px 8px; border-bottom:3px solid #000;
+}
+#bannerMsg{
+  flex:1; padding:4px 10px; font:bold 13px Consolas,monospace; letter-spacing:.5px;
+  background:#151a18; color:#9aa5a0; border:2px solid; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo);
+  min-height:26px;
+}
+#bannerMsg.alm{background:var(--alarm); color:#fff}
+#bannerMsg.alm.flash{animation:fl .6s steps(1) infinite}
+@keyframes fl{50%{background:#7c150d}}
+@media (prefers-reduced-motion: reduce){ #bannerMsg.alm.flash{animation:none} .lampFlash{animation:none} }
+
+/* --- main grid --- */
+#main{display:flex; gap:4px; padding:4px}
+#mimicWrap{flex:1; background:var(--mimic); border:3px solid; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo); position:relative; min-width:1100px}
+#mimicWrap svg{display:block; width:100%; height:auto}
+#rail{width:342px; display:flex; flex-direction:column; gap:4px}
+
+/* --- svg text defaults --- */
+svg text{font-family:Tahoma,Verdana,sans-serif; fill:#F2F5F3}
+svg .tag{font-size:10px; fill:#DDE6E2}
+svg .lbl{font-size:10px; fill:#C9E6DE}
+svg .vbx rect{fill:#0A100E; stroke:#57615c; stroke-width:1}
+svg .vbx text{font-family:Consolas,monospace; font-size:11px; fill:#FFC63D; text-anchor:end}
+svg .unit{font-size:8px; fill:#8FB8AD}
+svg .clickable{cursor:pointer}
+
+/* --- rail panels --- */
+.face{padding:6px; display:flex; flex-direction:column; gap:5px}
+.frow{display:flex; align-items:center; gap:6px}
+.frow .nm{width:74px; font-size:11px; font-weight:700}
+.bar{
+  flex:1; height:14px; background:#0A100E; position:relative;
+  border:2px solid; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo);
+}
+.bar i{position:absolute; left:0; top:0; bottom:0; background:#3fae67}
+.bar.op i{background:#c9a227}
+.bar b{position:absolute; top:-1px; bottom:-1px; width:2px; background:#fff}
+.tabbtns{display:flex; gap:4px; padding:5px 6px 0}
+.tabbtns .b3d{flex:1; text-align:center; font-weight:700}
+#seqSteps{list-style:none; padding:4px 6px; display:flex; flex-direction:column; gap:2px}
+#seqSteps li{display:flex; align-items:center; gap:6px; font-size:11px; padding:1px 2px}
+#seqSteps .st{width:11px; height:11px; border:1px solid #444; background:#7d8681; flex:none}
+#seqSteps li.done .st{background:var(--run)}
+#seqSteps li.act .st{background:var(--warnY); animation:fl2 .8s steps(1) infinite}
+@keyframes fl2{50%{background:#6b5a00}}
+.permGrid{display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; padding:5px 6px; font-size:10.5px}
+.permGrid span{display:flex; align-items:center; gap:5px}
+.lamp{width:10px; height:10px; border:1px solid #333; background:var(--alarm); flex:none}
+.lamp.ok{background:var(--run)}
+.btnrow{display:flex; gap:5px; padding:6px}
+.btnrow .b3d{flex:1; font-weight:700; padding:6px 2px; text-align:center}
+#btnEsd{background:#c23428; color:#fff; border-color:#e88 #5c0f08 #5c0f08 #e88}
+.statusStrip{display:flex; gap:4px; padding:0 6px 6px; align-items:center}
+.stateChip{flex:1; text-align:center; font:bold 12px Consolas,monospace; padding:3px; background:#0A100E; color:var(--off); border:2px solid; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo)}
+.stateChip.run{color:var(--lime)} .stateChip.trip{color:#ff6a5e} .stateChip.seq{color:var(--warnY)}
+
+/* --- bottom row --- */
+#bottom{display:flex; gap:4px; padding:0 4px 4px; align-items:stretch}
+#mapPanel{width:520px; flex:none}
+#trendPanel{flex:1; min-width:430px}
+#alarmPanel{width:410px; flex:none; display:flex; flex-direction:column}
+canvas{display:block; background:var(--trend-bg)}
+#mapCv,#trCv{border:2px solid; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo); margin:5px}
+.labgrid{display:grid; grid-template-columns:auto 1fr auto; gap:2px 8px; padding:2px 8px 8px; font-size:10.5px; align-items:center}
+.labgrid input[type=range]{width:100%; accent-color:#2f6b5c; height:14px}
+.labgrid .lv{width:74px; text-align:right}
+#penLegend{display:flex; flex-wrap:wrap; gap:4px; padding:0 6px 6px}
+.pen{display:flex; align-items:center; gap:4px; font-size:10px; padding:2px 6px; background:#20272a; color:#dfe6e3; border:1px solid #000; cursor:pointer}
+.pen.off{opacity:.38}
+.pen s{width:14px; height:3px; text-decoration:none; flex:none}
+.pen .pv{font-family:Consolas,monospace; color:#fff}
+#almList{flex:1; overflow-y:auto; max-height:238px; background:#101615; margin:5px; border:2px solid; border-color:var(--chrome-lo) var(--chrome-hi) var(--chrome-hi) var(--chrome-lo)}
+#almList table{width:100%; border-collapse:collapse; font:10.5px Consolas,monospace; color:#cfd8d4}
+#almList td{padding:1px 5px; border-bottom:1px solid #1d2624; white-space:nowrap}
+#almList tr.A td{color:#ff8578} #almList tr.A.unack td{color:#fff; background:#7c150d}
+#almList tr.A.unack{animation:fl .7s steps(1) infinite}
+#almList tr.W td{color:var(--warnY)}
+#almList tr.T td{color:#fff; background:#a01608}
+#almList tr.E td{color:#8fc7b8}
+#almList tr.R td{color:#7fe89a}
+
+/* --- modals --- */
+.modal{position:fixed; inset:0; background:rgba(6,10,9,.62); display:none; z-index:50; align-items:flex-start; justify-content:center; padding:34px 12px}
+.modal.open{display:flex}
+.modalBox{width:900px; max-width:96vw; max-height:88vh; display:flex; flex-direction:column}
+.modalBody{overflow-y:auto; background:#F0F2EF; color:#1c211f; padding:16px 22px; font-size:12.5px; line-height:1.55}
+.modalBody h2{font-size:15px; margin:14px 0 6px; color:#0A246A}
+.modalBody h2:first-child{margin-top:0}
+.modalBody p{margin:6px 0; max-width:72ch}
+.modalBody ol,.modalBody ul{margin:6px 0 6px 22px; max-width:70ch}
+.modalBody li{margin:3px 0}
+.modalBody .eq{background:#fff; border:1px solid #b7c0bb; padding:8px 12px; font:12px Consolas,monospace; margin:8px 0; overflow-x:auto}
+.modalBody .note{background:#fff8dc; border:1px solid #cfc27a; padding:6px 10px; margin:8px 0; max-width:70ch}
+.modalBody table{border-collapse:collapse; margin:8px 0; font-size:11.5px}
+.modalBody th,.modalBody td{border:1px solid #9aa59f; padding:3px 8px; text-align:left}
+.modalBody th{background:#dde3df}
+.helptabs{display:flex; gap:3px; background:var(--chrome); padding:6px 6px 0; flex-wrap:wrap}
+.helptabs .b3d.sel{background:#F0F2EF; border-bottom-color:#F0F2EF; font-weight:700}
+.instrGrid{display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px}
+.instrGrid .b3d{padding:8px 6px; text-align:center}
+kbd.op{background:#233; color:#fff; padding:0 5px; border-radius:2px; font:11px Consolas,monospace}
+</style>
+
+<div id="app">
+  <!-- ============ MENU BAR ============ -->
+  <div id="menubar">
+    <span class="title">TOTALGAS DCS &mdash; U-4100 SALES GAS COMPRESSION</span>
+    <button class="b3d" id="btnHelp">HELP / SOP</button>
+    <button class="b3d" id="btnInstr">INSTRUCTOR</button>
+    <span class="sp"></span>
+    <span style="font-size:10.5px">SPEED</span>
+    <button class="b3d tf" data-tf="1">&times;1</button>
+    <button class="b3d tf on" data-tf="4">&times;4</button>
+    <button class="b3d tf" data-tf="10">&times;10</button>
+    <button class="b3d" id="btnPause">FREEZE</button>
+    <span class="vb" id="clock" style="min-width:86px">00:00:00</span>
+  </div>
+
+  <!-- ============ ALARM BANNER ============ -->
+  <div id="banner">
+    <div id="bannerMsg">SYSTEM READY &mdash; NO ALARM</div>
+    <button class="b3d" id="btnAck" style="font-weight:700; padding:5px 14px">ACK</button>
+    <button class="b3d" id="btnHorn" style="padding:5px 10px">HORN: ON</button>
+  </div>
+
+  <!-- ============ MAIN: MIMIC + RAIL ============ -->
+  <div id="main">
+    <div id="mimicWrap"></div>
+
+    <div id="rail">
+      <!-- master FIC -->
+      <div class="panel">
+        <h3>FIC-4100 &mdash; SALES GAS MASTER <span id="ficModeTag" class="mono">AUTO</span></h3>
+        <div class="face" id="ficFace">
+          <div class="frow"><span class="nm">PV t/h</span><div class="bar"><i id="ficPvBar"></i><b id="ficSpMark"></b></div><span class="vb" id="ficPv" style="width:70px">0.0</span></div>
+          <div class="frow"><span class="nm">SP t/h</span>
+            <button class="b3d" id="ficDn">&#9668;</button>
+            <input type="range" id="ficSp" min="300" max="700" step="5" value="480" style="flex:1; accent-color:#2f6b5c">
+            <button class="b3d" id="ficUp">&#9658;</button>
+            <span class="vb" id="ficSpV" style="width:70px">480</span></div>
+          <div class="frow"><span class="nm">OUT %spd</span><div class="bar op"><i id="ficOutBar"></i></div><span class="vb" id="ficOut" style="width:70px">0.0</span>
+            <button class="b3d" id="ficMode">A/M</button></div>
+        </div>
+      </div>
+
+      <!-- train selector + sequence -->
+      <div class="panel" style="flex:1">
+        <h3>TRAIN CONTROL <span id="selTag" class="mono">K-4101A</span></h3>
+        <div class="tabbtns">
+          <button class="b3d on" id="tabA">K-4101A</button>
+          <button class="b3d" id="tabB">K-4101B</button>
+        </div>
+        <div class="statusStrip">
+          <span style="font-size:10.5px; font-weight:700">STATE</span>
+          <span class="stateChip" id="stChip">STOPPED</span>
+        </div>
+        <div class="btnrow">
+          <button class="b3d" id="btnLO">LUBE OIL</button>
+          <button class="b3d" id="btnSeal">SEAL GAS</button>
+          <button class="b3d" id="btnPress">PRESSURIZE</button>
+          <button class="b3d" id="btnDeprs">BLOWDOWN</button>
+        </div>
+        <div class="btnrow">
+          <button class="b3d" id="btnXvS">SUCT XV</button>
+          <button class="b3d" id="btnXvD">DISCH XV</button>
+          <button class="b3d" id="btnReset">RESET</button>
+        </div>
+        <div class="permGrid inset" id="permList" style="margin:0 6px; background:#c6ccc8"></div>
+        <ol id="seqSteps"></ol>
+        <div class="btnrow">
+          <button class="b3d" id="btnStart" style="background:#9fd9ae">START GT</button>
+          <button class="b3d" id="btnStop">NORMAL STOP</button>
+          <button class="b3d" id="btnEsd">ESD TRIP</button>
+        </div>
+      </div>
+
+      <!-- SIC faceplate -->
+      <div class="panel">
+        <h3>SIC-4101 &mdash; GT SPEED <span id="sicModeTag" class="mono">MAN</span></h3>
+        <div class="face">
+          <div class="frow"><span class="nm">PV %</span><div class="bar"><i id="sicPvBar"></i><b id="sicSpMark"></b></div><span class="vb" id="sicPv" style="width:64px">0.0</span></div>
+          <div class="frow"><span class="nm">SP %</span>
+            <button class="b3d" id="sicDn">&#9668;</button>
+            <input type="range" id="sicSp" min="70" max="106" step="0.5" value="70" style="flex:1; accent-color:#2f6b5c">
+            <button class="b3d" id="sicUp">&#9658;</button>
+            <span class="vb" id="sicSpV" style="width:64px">70.0</span>
+            <button class="b3d" id="sicMode">A/M</button></div>
+        </div>
+      </div>
+
+      <!-- ASC faceplate -->
+      <div class="panel">
+        <h3>UIC-4103 &mdash; ANTI-SURGE <span id="ascModeTag" class="mono">AUTO</span></h3>
+        <div class="face">
+          <div class="frow"><span class="nm">MARGIN %</span><div class="bar"><i id="ascMgBar"></i><b id="ascMgMark"></b></div><span class="vb" id="ascMg" style="width:64px">--</span></div>
+          <div class="frow"><span class="nm">ASV OP %</span>
+            <button class="b3d" id="ascDn">&#9668;</button>
+            <input type="range" id="ascOp" min="0" max="100" step="1" value="100" style="flex:1; accent-color:#8a6d1d">
+            <button class="b3d" id="ascUp">&#9658;</button>
+            <span class="vb" id="ascOpV" style="width:64px">100</span>
+            <button class="b3d" id="ascMode">A/M</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ BOTTOM ROW ============ -->
+  <div id="bottom">
+    <div class="panel" id="mapPanel">
+      <h3>COMPRESSOR MAP &mdash; K-4101 A/B <span class="mono" style="font-size:10px">POLYTROPIC HEAD vs ACTUAL FLOW</span></h3>
+      <canvas id="mapCv" width="506" height="300"></canvas>
+      <div class="labgrid" id="labSliders">
+        <span>SUCTION P <span class="mono" style="font-size:9px">bara</span></span><input type="range" id="lbPs" min="32" max="48" step="0.5" value="40"><span class="lv vb" id="lbPsV">40.0</span>
+        <span>SUCTION T <span class="mono" style="font-size:9px">&deg;C</span></span><input type="range" id="lbTs" min="20" max="60" step="1" value="40"><span class="lv vb" id="lbTsV">40</span>
+        <span>GAS MW</span><input type="range" id="lbMw" min="16" max="20" step="0.1" value="18.2"><span class="lv vb" id="lbMwV">18.2</span>
+        <span>PIPELINE P <span class="mono" style="font-size:9px">bara</span></span><input type="range" id="lbPd" min="60" max="80" step="0.5" value="69"><span class="lv vb" id="lbPdV">69.0</span>
+        <span>SURGE MARGIN %</span><input type="range" id="lbMg" min="5" max="20" step="1" value="10"><span class="lv vb" id="lbMgV">10</span>
+      </div>
+    </div>
+
+    <div class="panel" id="trendPanel">
+      <h3>TREND &mdash; 10 MIN <span class="mono" style="font-size:10px">EACH PEN 0&ndash;100% OF ITS RANGE</span></h3>
+      <canvas id="trCv" width="600" height="308"></canvas>
+      <div id="penLegend"></div>
+    </div>
+
+    <div class="panel" id="alarmPanel">
+      <h3>ALARM / EVENT JOURNAL
+        <span>
+          <button class="b3d" id="jrAll" style="padding:1px 7px">ALL</button>
+          <button class="b3d" id="jrAlm" style="padding:1px 7px">ALM</button>
+        </span></h3>
+      <div id="almList"><table><tbody id="almBody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HELP MODAL ============ -->
+<div class="modal" id="helpModal">
+  <div class="modalBox panel">
+    <h3>OPERATOR TRAINING &mdash; SALES GAS COMPRESSION U-4100 <button class="b3d" id="helpClose">CLOSE</button></h3>
+    <div class="helptabs" id="helpTabs"></div>
+    <div class="modalBody" id="helpBody"></div>
+  </div>
+</div>
+
+<!-- ============ INSTRUCTOR MODAL ============ -->
+<div class="modal" id="instrModal">
+  <div class="modalBox panel" style="width:560px">
+    <h3>INSTRUCTOR STATION &mdash; MALFUNCTIONS &amp; DISTURBANCES <button class="b3d" id="instrClose">CLOSE</button></h3>
+    <div class="instrGrid">
+      <button class="b3d" id="dsFeed">FEED DIP &mdash; suction P falls 5 bar for 90 s</button>
+      <button class="b3d" id="dsPipe">PIPELINE PACK &mdash; header +5 bar for 120 s</button>
+      <button class="b3d" id="dsHot">HOT DAY &mdash; ambient 35 &deg;C (GT derate)</button>
+      <button class="b3d" id="dsSlugA">SCRUBBER SLUG &mdash; V-4104A level HH</button>
+      <button class="b3d" id="dsSlugB">SCRUBBER SLUG &mdash; V-4104B level HH</button>
+      <button class="b3d" id="dsSealA">SEAL GAS BOOSTER FAIL &mdash; train A</button>
+    </div>
+    <div style="padding:0 10px 10px; font-size:11px; color:#333">
+      Malfunctions inject realistic process upsets. Watch the map, act on the alarms,
+      and see whether your response keeps the machines out of surge and on line.
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   SALES GAS COMPRESSOR OTS — simulation engine
+   Model consolidated from standard gas-processing references
+   (Bahadori, Natural Gas Processing; GPSA Engineering Data Book,
+   Compression section): polytropic head/power relations, fan laws,
+   surge line ~ H proportional to Q^2, GT ambient derate.
+   Two GT-driven single-stage 7-wheel barrel compressors in parallel.
+   ===================================================================== */
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const Rgas=8.314;                      // kJ/kmol.K
+
+/* ---------- plant-wide conditions (Curve Lab sliders edit these) ---------- */
+const G={
+  Ps:40, T1:313.15, MW:18.2, k:1.28, Z:0.92,   // suction: bara, K
+  Phdr:69,                                      // sales pipeline, bara
+  Tamb:28, margin:0.10,
+  coolT:318.15,                                 // recycle cooler outlet, K
+  fic:{sp:480, mode:'AUTO', out:88, pv:0},
+  dist:{feed:0, pipe:0, hot:false},
+  tf:4, frozen:false, simT:0
+};
+const MAP={ N100:11970, Qs100:11500, Hs100:92, Qv100:10120, Hv100:92.77, c:4.04e-7, Qd:16000, Qck:21000 };
+const GT={ Prated:15.5, mech:0.35 };            // MW
+
+const SIG =()=> (G.k-1)/(G.k*0.78);             // polytropic exponent (n-1)/n, eta_p ~0.78
+const ZRTM=(T)=> G.Z*Rgas/G.MW*T;               // kJ/kg
+const rho1=()=> G.Ps*1e5*G.MW/(G.Z*8314*G.T1);  // kg/m3 at suction
+const headReq=(P2)=> ZRTM(G.T1)/SIG()*(Math.pow(P2/G.Ps,SIG())-1);          // kJ/kg
+const PfromH =(H)=> G.Ps*Math.pow(1+H*SIG()/ZRTM(G.T1),1/SIG());            // bara
+const Hmax  =(n)=> MAP.Hv100*n*n;                                          // curve vertex head
+const QsN   =(n)=> MAP.Qs100*n;
+const QvN   =(n)=> MAP.Qv100*n;
+const curveQ=(H,n)=> QvN(n)+Math.sqrt(Math.max(Hmax(n)-H,0)/MAP.c);         // right branch
+const curveH=(Q,n)=> Hmax(n)-MAP.c*Math.pow(Q-QvN(n),2);
+const QsurgeH=(H)=> MAP.Qs100*Math.sqrt(Math.max(H,1)/MAP.Hs100);
+const etaP =(Q,n)=> clamp(0.82-0.65*Math.pow(Q/(MAP.Qd*Math.max(n,.05))-1,2),0.45,0.82);
+const KR=13;                                    // recycle valve sizing const
+const lineLoss=(m)=> 2.0*Math.pow(m/480,2);     // discharge line dP, bar
+
+/* ---------- per-train state ---------- */
+function mkTrain(id){ return {
+  id, state:'STOPPED',
+  n:0, nSP:70, sicMode:'MAN',
+  asv:100, ascMode:'AUTO', ascI:0,
+  loPump:false, loP:0, sealGas:false, sealDP:0,
+  xvS:false, xvD:false, casP:1.0,
+  checkOpen:false, scrubLvl:22,
+  mTot:0, mRec:0, mFwd:0, Q:0, H:0, P2:1, Td:40, T1loc:G.T1,
+  vib:0, pw:0, egt:G.Tamb, flame:false,
+  surging:false, surgePh:0, surgeCount:0, surgeDecay:0,
+  trip:null, firstOut:'', lockout:0, stepT:0,
+  tD:{sealLL:0,loLL:0,vibHH:0,tdHH:0,psLL:0,egtHH:0},
+  trail:[]
+};}
+const trains=[mkTrain('A'), mkTrain('B')];
+let SEL=trains[0];
+
+/* ---------- sequence step list (display) ---------- */
+const SEQ_STEPS=[
+ ['perm','Permissives complete'],
+ ['crank','Crank & purge (starter motor)'],
+ ['ignite','Ignition — flame on'],
+ ['warm','Warm-up at idle'],
+ ['accel','Accelerate to min governor 70%'],
+ ['load','Loading — raise speed, ASV closes'],
+];
+function seqIdx(t){
+  switch(t.state){
+    case 'CRANK': return 1; case 'IGNITE': return 2; case 'WARMUP': return 3;
+    case 'ACCEL': return 4;
+    case 'RUNNING': return t.checkOpen&&t.asv<3?6:5;
+    default: return permOK(t)?1:0;
+  }
+}
+function permOK(t){
+  return !t.trip && t.lockout<=0 && t.loP>1.5 && t.sealDP>4 && t.xvS && t.xvD
+      && t.asv>95 && t.casP>G.Ps*0.9;
+}
+function permList(t){ return [
+  ['Trip reset',      !t.trip && t.lockout<=0],
+  ['Lube oil P > 1.5 barg', t.loP>1.5],
+  ['Seal gas dP OK',  t.sealDP>4],
+  ['Suction XV open', t.xvS],
+  ['Discharge XV open', t.xvD],
+  ['ASV full open',   t.asv>95],
+  ['Casing pressurized', t.casP>G.Ps*0.9],
+];}
+
+/* ---------- alarms ---------- */
+const journal=[];   // {t,txt,cls}
+const activeAlm=new Map(); // key -> {txt,pri,unack}
+let hornOn=true, jrFilter='ALL';
+function log(txt,cls){ journal.push({t:G.simT,txt,cls}); if(journal.length>400) journal.shift(); dirtyJournal=true; }
+let dirtyJournal=true;
+function raise(key,txt,pri){ // pri 'A' alarm / 'W' warn / 'T' trip
+  if(activeAlm.has(key)) return;
+  activeAlm.set(key,{txt,pri,unack:true});
+  log(txt,pri); beepReq=true;
+}
+function clearAlm(key){ const a=activeAlm.get(key); if(a){ activeAlm.delete(key); if(!a.unack) return; } }
+function condAlarm(key,cond,txt,pri){ cond?raise(key,txt,pri):clearAlm(key); }
+
+/* ---------- trips ---------- */
+function doTrip(t,cause){
+  if(t.state==='TRIPPED'||t.state==='STOPPED') return;
+  t.state='TRIPPED'; t.trip=cause; t.firstOut=cause;
+  t.flame=false; t.lockout=45; t.surging=false;
+  t.sicMode='MAN';
+  raise('TRIP'+t.id,`K-4101${t.id} TRIP — ${cause}`,'T');
+  log(`K-4101${t.id} first-out: ${cause}`,'T');
+}
+function tripScan(t,dt){
+  const runlike=['IGNITE','WARMUP','ACCEL','RUNNING','STOPPING'].includes(t.state);
+  const dly=(k,cond,lim,cause)=>{ if(cond){t.tD[k]+=dt; if(t.tD[k]>lim) doTrip(t,cause);} else t.tD[k]=0; };
+  if(!runlike){ for(const k in t.tD) t.tD[k]=0; return; }
+  dly('loLL',  t.loP<0.8,           2,'LUBE OIL PRESS LL');
+  dly('sealLL',t.sealDP<1.5,        4,'SEAL GAS DP LL');
+  dly('vibHH', t.vib>22,            2,'VIBRATION HH');
+  dly('tdHH',  t.Td>150,            3,'DISCH TEMP HH');
+  dly('psLL',  suctP()<32,          4,'SUCTION PRESS LL');
+  dly('egtHH', t.egt>550,           3,'GT EXHAUST TEMP HH');
+  if(t.n>1.085) doTrip(t,'GT OVERSPEED');
+  if(t.surgeCount>=3) doTrip(t,'ANTI-SURGE PROTECTION (3 CYCLES)');
+  if(t.scrubLvl>90) doTrip(t,'SCRUBBER LEVEL HH');
+  if(!t.xvS && t.state==='RUNNING') { /* closing suction while running -> psLL via suctP */ }
+}
+const suctP=()=> G.Ps - G.dist.feed;
+
+/* ---------- aux systems ---------- */
+function auxStep(t,dt){
+  // lube oil
+  t.loP += ((t.loPump?2.2:0)-t.loP)*dt/2.5;
+  // seal gas: needs booster on; dP collapses if casing pressurized without it
+  const target=t.sealGas?6:(t.casP>3?0.2:0);
+  t.sealDP += (target-t.sealDP)*dt/6;
+  // scrubber level: creeps with flow, drains; slug malfunction pushes it
+  const gen=t.mTot*0.004, drn=(t.scrubLvl>20)?2.2:0;
+  t.scrubLvl=clamp(t.scrubLvl+(gen-drn)*dt+(t.slug?12*dt:0),5,100);
+  if(t.slug&&t.scrubLvl>=100) t.slug=false;
+  // suction temp: recycle heat pick-up during deep recycle
+  const recFrac=t.mTot>1?t.mRec/t.mTot:0;
+  const tt=G.T1+(G.coolT-G.T1)*recFrac + (recFrac>0.85&&t.n>0.8? 12:0);
+  t.T1loc += (tt-t.T1loc)*dt/40;
+  // vibration
+  const base=3+4*t.n+(t.n>1.02?(t.n-1.02)*160:0);
+  t.surgeDecay=Math.max(0,t.surgeDecay-1.6*dt);
+  t.vib += (base+t.surgeDecay-t.vib)*dt/1.2;
+  // surge count decay
+  if(t.surgeCount>0 && !t.surging){ t.scT=(t.scT||0)+dt; if(t.scT>25){t.surgeCount=0;t.scT=0;} }
+}
+
+/* ---------- thermo / operating point solve ---------- */
+function solve(t,dt){
+  const rho=rho1()*(G.T1/t.T1loc);           // local density w/ heated suction
+  const spinning=t.n>0.18 && ['IGNITE','WARMUP','ACCEL','RUNNING','STOPPING','TRIPPED','COAST'].includes(t.state);
+  if(!spinning || !t.xvS || t.casP<G.Ps*0.5){
+    t.mTot+= (0-t.mTot)*dt; t.mRec=t.mTot; t.mFwd=0; t.checkOpen=false;
+    t.Q=0; t.H=0; t.P2=t.casP; t.pw=0; t.surging=false;
+    t.Td += ((t.T1loc-273.15)-t.Td)*dt/60; return;
+  }
+  const n=t.n;
+  let mT,mR,mF,Q,H,P2,open=t.checkOpen;
+
+  // --- try check-valve-open regime (discharge into header) ---
+  let ok=false;
+  {
+    let mFg=Math.max(t.mFwd,50);
+    for(let i=0;i<4;i++){
+      P2=G.Phdr+G.dist.pipe+lineLoss(mFg);
+      H=headReq(P2);
+      if(Hmax(n)<=H+0.5){ ok=false; break; }
+      Q=curveQ(H,n);
+      mT=Q*rho/1000;
+      mR=t.asv/100*KR*Math.sqrt(Math.max(P2-suctP(),0.3)*rho);
+      mF=mT-mR; ok=true;
+      if(mF<0){ ok=false; break; }
+      mFg=0.5*(mFg+mF);
+    }
+  }
+  if(ok && (open || P2p(t,n,rho)>G.Phdr+G.dist.pipe+0.5)) open=true; else open=false;
+
+  if(!open){
+    // --- full recycle regime: discharge pressure floats ---
+    P2=Math.max(t.P2,suctP()*1.05);
+    for(let i=0;i<8;i++){
+      mR=t.asv/100*KR*Math.sqrt(Math.max(P2-suctP(),0.3)*rho);
+      Q=Math.max(mR*1000/rho,10);
+      H=curveH(Math.max(Q,QsN(n)*1.001),n);
+      P2=0.6*P2+0.4*clamp(PfromH(Math.max(H,0.5)),suctP(),140);
+    }
+    mT=mR; mF=0;
+    if(Q<QsN(n)*0.999 && n>0.45) t.surging=true;
+  }
+  // surge check in open regime: margin vs surge line
+  const Qsg=QsurgeH(H);
+  if(open && Q<=Qsg*1.004 && n>0.45) t.surging=true;
+
+  if(t.surging){
+    // limit-cycle: flow oscillates, head collapses, machine pounds
+    t.surgePh+=dt/1.3;
+    if(t.surgePh>=1){ t.surgePh-=1; t.surgeCount++; t.surgeDecay+=8; t.Td+=7;
+      raise('SRG'+t.id,`K-4101${t.id} SURGE DETECTED`,'A');
+      log(`K-4101${t.id} surge cycle #${t.surgeCount}`,'A'); }
+    const s=Math.sin(t.surgePh*2*Math.PI);
+    const mBase=QsN(n)*rho/1000*0.8;
+    mT=mBase*(s>0?s:0.35*s); mF=0; mR=Math.max(mT,0); open=false;
+    Q=Math.max(mT*1000/rho,-4000); H=Hmax(n)*(0.75+0.2*s); P2=Math.min(PfromH(Math.max(H,1)),G.Phdr);
+    // escape once ASV gives enough flow relief
+    const QavR=t.asv/100*KR*Math.sqrt(Math.max(P2-suctP(),1)*rho)*1000/rho;
+    if(QavR>QsN(n)*1.12||n<0.45){ t.surging=false; clearAlm('SRG'+t.id); }
+  } else clearAlm('SRG'+t.id);
+
+  t.checkOpen=open;
+  // first-order lags for realism
+  t.mTot+=(mT-t.mTot)*dt/1.2; t.mRec+=(mR-t.mRec)*dt/1.2; t.mFwd+=(mF-t.mFwd)*dt/1.2;
+  t.Q+=(Q-t.Q)*dt/1.2; t.H=H; t.P2+=(P2-t.P2)*dt/1.0;
+  t.casP=spinning?suctP():t.casP;
+  // discharge temperature (polytropic)
+  const T2=(t.T1loc)*Math.pow(Math.max(t.P2/suctP(),1),SIG())-273.15;
+  t.Td+=(T2-t.Td)*dt/14;
+  // power & EGT
+  const e=etaP(Math.max(t.Q,1500),Math.max(n,0.2));
+  t.pw=t.mTot/3.6*Math.max(t.H,0)/e/1000+ (t.n>0.2?GT.mech:0);
+  const egtT=t.flame?330+185*(t.pw/GT.Prated)+1.6*(G.Tamb-15)+(t.state==='IGNITE'?60:0):G.Tamb;
+  t.egt+=(egtT-t.egt)*dt/6;
+}
+function P2p(t,n,rho){ // peak discharge pressure achievable at current recycle flow
+  const Q=Math.max(t.mTot*1000/rho,QsN(n));
+  return PfromH(Math.max(curveH(Q,n),0.5));
+}
+
+/* ---------- controllers ---------- */
+function controllers(t,dt){
+  // ---- anti-surge UIC ----
+  const Qsg=QsurgeH(Math.max(t.H,1)), Qctl=(1+G.margin)*Qsg;
+  t.margin=(t.Q-Qsg)/Math.max(Qsg,1)*100;
+  if(t.state==='RUNNING'&&t.ascMode==='MAN'){
+    t.asv+= clamp(t.ascTgt-t.asv,-8*dt,8*dt)* (t.ascTgt!==undefined?1:0);
+  } else if(t.state==='RUNNING'){
+    if(t.surging){ t.asv=clamp(t.asv+45*dt,0,100); }
+    else{
+      const err=(Qctl-t.Q)/Math.max(Qctl,1);   // >0 too close to surge
+      if(err>0) t.asv=clamp(t.asv+(err*500+2)*dt,0,100);
+      else      t.asv=clamp(t.asv+Math.max(err*45,-1.6)*dt,0,100);
+    }
+  } else {
+    t.asv=clamp(t.asv+30*dt,0,100);            // slam/hold open in any other state
+    t.ascTgt=100; if(t.ascMode==='MAN'&&t.state!=='RUNNING') t.ascMode='AUTO';
+  }
+  // ---- speed governor ----
+  if(t.state==='RUNNING'){
+    if(t.sicMode==='AUTO') t.nSP=G.fic.out;
+    // GT power/derate limit
+    const Pav=GT.Prated*(1-0.006*(G.Tamb-15));
+    let sp=clamp(t.nSP,70,106)/100;
+    if(t.pw>Pav){ sp=Math.min(sp,t.n-0.004); condAlarm('PWR'+t.id,true,`GT-4101${t.id} AT POWER LIMIT (EGT)`, 'W'); }
+    else condAlarm('PWR'+t.id,false);
+    t.n+=clamp(sp-t.n,-0.014*dt,0.012*dt);
+  }
+}
+function ficStep(dt){
+  const f=G.fic;
+  f.pv=trains.reduce((s,t)=>s+t.mFwd,0);
+  const auto=trains.filter(t=>t.state==='RUNNING'&&t.sicMode==='AUTO');
+  if(f.mode==='AUTO'&&auto.length){
+    const err=f.sp-f.pv;
+    f.out=clamp(f.out+clamp(err*0.0038,-0.35,0.4)*dt,70,105.5);
+    condAlarm('CAP',f.out>105.4&&err>15,'FIC-4100 CAPACITY LIMIT — START 2ND MACHINE','W');
+  } else {
+    f.out+=(clamp(Math.max(70,...trains.map(t=>t.n*100)),70,105.5)-f.out)*dt/5;
+    condAlarm('CAP',false);
+  }
+}
+
+/* ---------- sequence state machine ---------- */
+function seqStep(t,dt){
+  switch(t.state){
+    case 'CRANK':
+      t.n=Math.min(t.n+0.016*dt,0.22); t.stepT+=dt;
+      if(t.stepT>22&&t.n>=0.219){ t.state='IGNITE'; t.stepT=0; t.flame=true;
+        log(`GT-4101${t.id} ignition — flame on`,'E'); }
+      break;
+    case 'IGNITE':
+      t.n=Math.min(t.n+0.024*dt,0.55); t.stepT+=dt;
+      if(t.n>=0.549){ t.state='WARMUP'; t.stepT=0; log(`GT-4101${t.id} warm-up at idle`,'E'); }
+      break;
+    case 'WARMUP':
+      t.stepT+=dt;
+      if(t.stepT>18){ t.state='ACCEL'; t.stepT=0; log(`GT-4101${t.id} accelerating to min governor`,'E'); }
+      break;
+    case 'ACCEL':
+      t.n=Math.min(t.n+0.014*dt,0.70);
+      if(t.n>=0.699){ t.state='RUNNING'; t.nSP=70; t.sicMode='MAN'; t.ascMode='AUTO';
+        log(`K-4101${t.id} at min governor speed — ready to load`,'R'); }
+      break;
+    case 'STOPPING':
+      t.nSP=70; t.sicMode='MAN';
+      t.n+=clamp(0.70-t.n,-0.015*dt,0.012*dt);
+      if(t.n<=0.705&&t.asv>97){ t.state='COAST'; t.flame=false;
+        log(`GT-4101${t.id} fuel valve closed — coasting down`,'E'); }
+      break;
+    case 'COAST': case 'TRIPPED':
+      t.n=Math.max(t.n-t.n*0.13*dt,0);
+      if(t.state==='TRIPPED') t.lockout=Math.max(0,t.lockout-dt);
+      if(t.n<0.01&&t.state==='COAST'){ t.state='STOPPED';
+        t.casP=Math.min((suctP()+t.P2)/2,suctP()*1.3);
+        log(`K-4101${t.id} at standstill — settle-out ${t.casP.toFixed(1)} bara`,'E'); }
+      if(t.n<0.01&&t.state==='TRIPPED'&&!t.stoppedLog){ t.stoppedLog=true;
+        t.casP=Math.min((suctP()+t.P2)/2,suctP()*1.3);
+        log(`K-4101${t.id} at standstill (tripped) — settle-out ${t.casP.toFixed(1)} bara. RESET when lockout done.`,'E'); }
+      break;
+  }
+  // pressurize / blowdown dynamics
+  if(t.pzTgt!==undefined){
+    t.casP+=clamp(t.pzTgt-t.casP,-4*dt,5*dt);
+    if(Math.abs(t.casP-t.pzTgt)<0.2) delete t.pzTgt;
+  }
+}
+
+/* ---------- alarm condition scan (analog alarms) ---------- */
+function almScan(t){
+  const run=['RUNNING','STOPPING','ACCEL','WARMUP','IGNITE'].includes(t.state);
+  condAlarm('VIB'+t.id, t.vib>15, `K-4101${t.id} VIBRATION HI ${t.vib.toFixed(1)} mm/s`,'A');
+  condAlarm('TD'+t.id,  t.Td>135&&run, `K-4101${t.id} DISCH TEMP HI`,'A');
+  condAlarm('SGD'+t.id, t.sealDP<3&&(run||t.casP>5), `K-4101${t.id} SEAL GAS DP LO`,'A');
+  condAlarm('LO'+t.id,  t.loP<1.2&&run, `K-4101${t.id} LUBE OIL PRESS LO`,'A');
+  condAlarm('LVL'+t.id, t.scrubLvl>70, `V-4104${t.id} SCRUBBER LEVEL HI`,'A');
+  condAlarm('T1'+t.id,  t.T1loc>333, `K-4101${t.id} SUCTION TEMP HI (recycle heat-up)`,'W');
+  condAlarm('MGN'+t.id, run&&t.checkOpen&&t.margin<G.margin*100*0.7, `K-4101${t.id} LOW SURGE MARGIN`,'W');
+  condAlarm('EGT'+t.id, t.egt>530&&run, `GT-4101${t.id} EXHAUST TEMP HI`,'A');
+}
+function plantAlmScan(){
+  condAlarm('PSL', suctP()<35, `SUCTION HEADER PRESS LO ${suctP().toFixed(1)} bara`,'A');
+  condAlarm('PDH', (G.Phdr+G.dist.pipe)>74, `SALES PIPELINE PRESS HI ${(G.Phdr+G.dist.pipe).toFixed(1)} bara`,'W');
+}
+
+/* ---------- master tick ---------- */
+let beepReq=false;
+function tick(dt){
+  G.simT+=dt;
+  for(const t of trains){
+    seqStep(t,dt); controllers(t,dt); solve(t,dt); auxStep(t,dt); tripScan(t,dt); almScan(t);
+    if(G.simT-(t.lastTrail||0)>1.0){ t.lastTrail=G.simT;
+      if(t.Q>100) { t.trail.push([t.Q,t.H]); if(t.trail.length>50) t.trail.shift(); }
+      else t.trail.length=0;
+    }
+  }
+  ficStep(dt); plantAlmScan();
+  // disturbance decay
+  if(G.dist.feedT>0){ G.dist.feedT-=dt; if(G.dist.feedT<=0) G.dist.feed=0; }
+  if(G.dist.pipeT>0){ G.dist.pipeT-=dt; if(G.dist.pipeT<=0) G.dist.pipe=0; }
+  sampleTrend(dt);
+}
+</script>
+
+<script>
+/* =====================================================================
+   SVG MIMIC — two GT/compressor trains, shared suction & discharge headers
+   ===================================================================== */
+const NS='http://www.w3.org/2000/svg';
+const PIPE_S='#E8D44D', PIPE_D='#FF8C5A', PIPE_R='#6FD8E8', EQF='#C7CFCB', EQS='#222B29';
+
+function vbx(id,x,y,w,unit,lbl){ // value box with unit + optional left label
+  return `<g class="vbx">${lbl?`<text class="lbl" x="${x-4}" y="${y+11}" text-anchor="end">${lbl}</text>`:''}
+  <rect x="${x}" y="${y}" width="${w}" height="15"/>
+  <text id="${id}" x="${x+w-28}" y="${y+11.5}">--</text>
+  <text class="unit" x="${x+w-3}" y="${y+11}" text-anchor="end">${unit}</text></g>`;
+}
+function valveSym(id,x,y,open){ // XV gate valve (bowtie), fill toggled at runtime
+  return `<g id="${id}" transform="translate(${x},${y})">
+    <polygon points="-9,-7 -9,7 9,-7 9,7" fill="${open?'#2FBF57':'#E13B2F'}" stroke="#111" stroke-width="1"/></g>`;
+}
+function trainSVG(id,y,recUp){
+  const ry=recUp? y-78 : y+92;         // recycle line offset
+  const P=`M70,${y} H120`;             // from suction manifold
+  return `<g id="tr${id}" class="clickable" data-train="${id}">
+  <!-- suction branch -->
+  <path d="${P}" stroke="${PIPE_S}" stroke-width="3" fill="none"/>
+  ${valveSym('xvS'+id,132,y)}
+  <path d="M144,${y} H176" stroke="${PIPE_S}" stroke-width="3" fill="none"/>
+  <!-- scrubber -->
+  <g>
+    <rect x="176" y="${y-34}" width="34" height="64" rx="10" fill="${EQF}" stroke="${EQS}" stroke-width="1.5"/>
+    <rect x="182" y="${y+14}" width="22" height="12" fill="#0A100E"/>
+    <rect id="lvl${id}" x="182" y="${y+22}" width="22" height="4" fill="#39B8E8"/>
+    <text class="tag" x="193" y="${y-40}" text-anchor="middle">V-4104${id}</text>
+  </g>
+  <path d="M210,${y-20} H250 V${y} H278" stroke="${PIPE_S}" stroke-width="3" fill="none"/>
+  <!-- GT + shaft + compressor -->
+  <g id="gt${id}">
+    <rect x="240" y="${y+14}" width="74" height="30" rx="3" fill="${EQF}" stroke="${EQS}" stroke-width="1.5"/>
+    <text x="283" y="${y+33}" text-anchor="middle" style="font-size:11px;font-weight:bold" fill="#1A2321">GT-4101${id}</text>
+    <polygon id="flm${id}" points="244,${y+22} 250,${y+29} 244,${y+36} 254,${y+29}" fill="#FF9F2E" opacity="0"/>
+    <path d="M314,${y+29} H330" stroke="#333" stroke-width="4"/>
+  </g>
+  <g id="k${id}">
+    <circle cx="352" cy="${y+29}" r="24" fill="${EQF}" stroke="${EQS}" stroke-width="2"/>
+    <circle id="kc${id}" cx="352" cy="${y+29}" r="15" fill="#8E9A95" stroke="${EQS}"/>
+    <text x="352" y="${y+70}" text-anchor="middle" class="tag" style="font-weight:bold">K-4101${id}</text>
+    <text x="352" y="${y+81}" text-anchor="middle" class="unit">1-STG &middot; 7 WHEELS &middot; BARREL</text>
+  </g>
+  <path d="M278,${y} H340 V${y+8}" stroke="${PIPE_S}" stroke-width="3" fill="none"/>
+  <path d="M364,${y+10} V${y-6} H420" stroke="${PIPE_D}" stroke-width="3" fill="none"/>
+  <!-- discharge cooler -->
+  <g>
+    <rect x="420" y="${y-28}" width="44" height="44" fill="${EQF}" stroke="${EQS}" stroke-width="1.5"/>
+    <path d="M420,${y-28} L464,${y+16} M464,${y-28} L420,${y+16}" stroke="${EQS}" stroke-width="1"/>
+    <text class="tag" x="442" y="${y-34}" text-anchor="middle">E-4102${id}</text>
+  </g>
+  <path d="M464,${y-6} H560" stroke="${PIPE_D}" stroke-width="3" fill="none"/>
+  <!-- check valve -->
+  <g id="chk${id}" transform="translate(530,${y-6})">
+    <polygon points="-8,-7 -8,7 8,-7 8,7" fill="#8E9A95" stroke="#111"/>
+    <path d="M-8,9 A10 10 0 0 1 8,9" fill="none" stroke="#111"/>
+  </g>
+  ${valveSym('xvD'+id,585,y-6)}
+  <path d="M597,${y-6} H660" stroke="${PIPE_D}" stroke-width="3" fill="none"/>
+  <!-- recycle loop: from cooler outlet back to suction -->
+  <path d="M490,${y-6} V${ry} H160 V${y}" stroke="${PIPE_R}" stroke-width="2.5" stroke-dasharray="7 4" fill="none"/>
+  <g id="asv${id}" transform="translate(330,${ry})">
+    <polygon points="-9,-7 -9,7 9,-7 9,7" fill="#2FBF57" stroke="#111"/>
+    <path d="M0,${recUp?-7:7} V${recUp?-16:16} M-7,${recUp?-16:16} H7" stroke="#111" stroke-width="2"/>
+    <circle cx="24" cy="${recUp?-18:18}" r="11" fill="#E8ECEA" stroke="#111"/>
+    <text x="24" y="${recUp?-15:21}" text-anchor="middle" style="font-size:7.5px" fill="#111">UIC</text>
+  </g>
+  ${vbx('vASV'+id, 396, recUp? ry-24: ry-8, 52,'%')}
+  <!-- instruments -->
+  ${vbx('vN'+id,   244,y+48, 62,'%','SPD')}
+  ${vbx('vPW'+id,  244+66,y+48, 60,'MW')}
+  ${vbx('vEGT'+id, 244+130,y+48, 62,'&deg;C')}
+  ${vbx('vVib'+id, 390,y+22, 58,'mm/s')}
+  ${vbx('vP2'+id,  470,y+14, 60,'bar','P2')}
+  ${vbx('vTd'+id,  534,y+14, 56,'&deg;C')}
+  ${vbx('vF'+id,   604,y-32, 66,'t/h','FWD')}
+  <text id="stTxt${id}" x="352" y="${y-14}" text-anchor="middle"
+    style="font:bold 11px Consolas,monospace" fill="#DDE6E2">STOPPED</text>
+  <rect id="selRing${id}" x="96" y="${Math.min(y,ry)-30}" width="600" height="${Math.abs(ry-y)+120}"
+    fill="none" stroke="#FFE95E" stroke-width="1.5" stroke-dasharray="4 4" opacity="0"/>
+</g>`;
+}
+
+function buildMimic(){
+  const yA=132, yB=428;
+  $('mimicWrap').innerHTML=`<svg viewBox="0 0 1160 610" role="img" aria-label="Sales gas compression mimic">
+  <!-- suction header -->
+  <text class="lbl" x="16" y="252">FROM DEHYDRATION</text>
+  <text class="lbl" x="16" y="264">U-3400</text>
+  <path d="M14,292 H70 M70,${yA} V${yB}" stroke="${PIPE_S}" stroke-width="4" fill="none"/>
+  <polygon points="58,286 70,292 58,298" fill="${PIPE_S}"/>
+  ${vbx('vPs',96,300,62,'bara','P')} ${vbx('vTs',96+66,300,56,'&deg;C')}
+  <!-- discharge header -->
+  <path d="M660,${yA-6} V292 M660,${yB-6} V292 M660,292 H1130" stroke="${PIPE_D}" stroke-width="4" fill="none"/>
+  <polygon points="1118,286 1130,292 1118,298" fill="${PIPE_D}"/>
+  <text class="lbl" x="962" y="282">SALES GAS PIPELINE</text>
+  ${vbx('vPd',962,296,66,'bara','P')} ${vbx('vFt',962+78,296,72,'t/h','F')}
+  ${trainSVG('A',yA,true)}
+  ${trainSVG('B',yB,false)}
+  <!-- legend -->
+  <g style="font-size:9px">
+    <path d="M760,586 h26" stroke="${PIPE_S}" stroke-width="3"/><text class="unit" x="790" y="589">SUCTION 40 bara</text>
+    <path d="M888,586 h26" stroke="${PIPE_D}" stroke-width="3"/><text class="unit" x="918" y="589">DISCHARGE 69 bara</text>
+    <path d="M1020,586 h26" stroke="${PIPE_R}" stroke-width="2.5" stroke-dasharray="6 4"/><text class="unit" x="1050" y="589">ANTI-SURGE RECYCLE</text>
+  </g>
+  <text class="unit" x="16" y="18">U-4100 &middot; 2 &times; 50% GT-DRIVEN CENTRIFUGAL SALES GAS COMPRESSORS &middot; TANDEM DRY GAS SEALS</text>
+</svg>`;
+  for(const t of trains){
+    document.getElementById('tr'+t.id).addEventListener('click',()=>selectTrain(t.id));
+  }
+}
+
+/* ---------- mimic runtime update ---------- */
+function setTxt(id,v){ const e=document.getElementById(id); if(e&&e.textContent!==v) e.textContent=v; }
+function updMimic(){
+  setTxt('vPs',suctP().toFixed(1)); setTxt('vTs',(G.T1-273.15).toFixed(0));
+  setTxt('vPd',(G.Phdr+G.dist.pipe).toFixed(1)); setTxt('vFt',G.fic.pv.toFixed(0));
+  for(const t of trains){
+    setTxt('vN'+t.id,(t.n*100).toFixed(1)); setTxt('vPW'+t.id,t.pw.toFixed(1));
+    setTxt('vEGT'+t.id,t.egt.toFixed(0)); setTxt('vVib'+t.id,t.vib.toFixed(1));
+    setTxt('vP2'+t.id,t.P2.toFixed(1)); setTxt('vTd'+t.id,t.Td.toFixed(0));
+    setTxt('vF'+t.id,t.mFwd.toFixed(0)); setTxt('vASV'+t.id,t.asv.toFixed(0));
+    const st=document.getElementById('stTxt'+t.id);
+    const runlike=['RUNNING','ACCEL','WARMUP','IGNITE','CRANK','STOPPING'].includes(t.state);
+    st.textContent= t.state==='TRIPPED'? `TRIP — ${t.firstOut.length>22?t.firstOut.slice(0,22)+'…':t.firstOut}` :
+      t.surging? 'SURGE!' : t.state;
+    st.setAttribute('fill', t.state==='TRIPPED'||t.surging? '#FF7A6E' : runlike? '#45E86B':'#DDE6E2');
+    document.getElementById('kc'+t.id).setAttribute('fill', runlike&&t.n>0.2? '#2FBF57':'#8E9A95');
+    document.getElementById('flm'+t.id).setAttribute('opacity', t.flame? '1':'0');
+    document.getElementById('xvS'+t.id).firstElementChild.setAttribute('fill', t.xvS?'#2FBF57':'#E13B2F');
+    document.getElementById('xvD'+t.id).firstElementChild.setAttribute('fill', t.xvD?'#2FBF57':'#E13B2F');
+    document.getElementById('chk'+t.id).firstElementChild.setAttribute('fill', t.checkOpen?'#2FBF57':'#8E9A95');
+    document.getElementById('asv'+t.id).firstElementChild.setAttribute('fill', t.asv>2?'#2FBF57':'#E13B2F');
+    const lv=document.getElementById('lvl'+t.id);
+    lv.setAttribute('height',(t.scrubLvl/100*12).toFixed(1));
+    lv.setAttribute('y',(({A:132,B:428})[t.id]+26-t.scrubLvl/100*12).toFixed(1));
+    lv.setAttribute('fill', t.scrubLvl>70? '#FF6A5E':'#39B8E8');
+    document.getElementById('selRing'+t.id).setAttribute('opacity', SEL===t? '0.9':'0');
+  }
+}
+</script>
+
+<script>
+/* =====================================================================
+   COMPRESSOR MAP
+   ===================================================================== */
+const mapCv=$('mapCv'), mctx=mapCv.getContext('2d');
+const MX={x0:52,y0:262,w:436,h:236,Qm:24000,Hm:115};
+const mx=q=>MX.x0+q/MX.Qm*MX.w, my=h=>MX.y0-h/MX.Hm*MX.h;
+function drawMap(){
+  const c=mctx; c.clearRect(0,0,mapCv.width,mapCv.height);
+  c.font='9.5px Consolas,monospace'; c.textAlign='center';
+  // grid + axes
+  c.strokeStyle='#1d2a26'; c.fillStyle='#7fa197'; c.lineWidth=1;
+  for(let q=0;q<=24000;q+=4000){ c.beginPath(); c.moveTo(mx(q),MX.y0); c.lineTo(mx(q),MX.y0-MX.h); c.stroke(); c.fillText((q/1000)+'k',mx(q),MX.y0+13); }
+  for(let h=0;h<=110;h+=20){ c.beginPath(); c.moveTo(MX.x0,my(h)); c.lineTo(MX.x0+MX.w,my(h)); c.stroke(); c.textAlign='right'; c.fillText(h,MX.x0-6,my(h)+3); c.textAlign='center'; }
+  c.fillText('ACTUAL SUCTION FLOW m³/h',MX.x0+MX.w/2,MX.y0+26);
+  c.save(); c.translate(13,MX.y0-MX.h/2); c.rotate(-Math.PI/2); c.fillText('POLYTROPIC HEAD kJ/kg',0,0); c.restore();
+  // speed lines
+  c.strokeStyle='#3d564f'; c.lineWidth=1.4; c.fillStyle='#6d938a';
+  for(const n of [0.70,0.80,0.90,1.00,1.05]){
+    c.beginPath();
+    for(let q=QsN(n);q<=MAP.Qck*n;q+=200){ const h=curveH(q,n); if(h<0)break; const X=mx(q),Y=my(h); q===QsN(n)?c.moveTo(X,Y):c.lineTo(X,Y); }
+    c.stroke();
+    c.fillText((n*100)+'%',mx(QsN(n))-14,my(Hmax(n))-4);
+  }
+  // surge & control lines
+  c.strokeStyle='#E13B2F'; c.lineWidth=2; c.beginPath();
+  for(let q=4000;q<=13500;q+=150){ const h=MAP.Hs100*Math.pow(q/MAP.Qs100,2); if(h>MX.Hm)break; const X=mx(q),Y=my(h); q===4000?c.moveTo(X,Y):c.lineTo(X,Y); }
+  c.stroke();
+  c.strokeStyle='#FFE95E'; c.setLineDash([5,4]); c.beginPath();
+  for(let q=4000;q<=15000;q+=150){ const h=MAP.Hs100*Math.pow(q/((1+G.margin)*MAP.Qs100),2); if(h>MX.Hm)break; const X=mx(q),Y=my(h); q===4000?c.moveTo(X,Y):c.lineTo(X,Y); }
+  c.stroke(); c.setLineDash([]);
+  c.fillStyle='#E13B2F'; c.fillText('SURGE',mx(9600),my(72)-8);
+  c.fillStyle='#FFE95E'; c.fillText('CONTROL',mx(12600),my(72));
+  // system head requirement curve (pipeline back-pressure + line loss)
+  c.strokeStyle='#9FB6FF'; c.lineWidth=1.6; c.setLineDash([2,3]); c.beginPath();
+  const r=rho1();
+  for(let q=0;q<=24000;q+=400){ const m=q*r/1000; const h=headReq(G.Phdr+G.dist.pipe+lineLoss(m)); const X=mx(q),Y=my(h); q===0?c.moveTo(X,Y):c.lineTo(X,Y); }
+  c.stroke(); c.setLineDash([]);
+  c.fillStyle='#9FB6FF'; c.textAlign='left'; c.fillText('SYSTEM (pipeline)',mx(15800),my(headReq(G.Phdr+G.dist.pipe))-10); c.textAlign='center';
+  // operating points + trails
+  for(const t of trains){
+    const col=t.id==='A'?'#56C8FF':'#FFB03A';
+    c.strokeStyle=col; c.globalAlpha=0.45; c.lineWidth=1.2; c.beginPath();
+    t.trail.forEach((p,i)=>{ const X=mx(p[0]),Y=my(p[1]); i?c.lineTo(X,Y):c.moveTo(X,Y); });
+    c.stroke(); c.globalAlpha=1;
+    if(t.Q>200&&t.n>0.2){
+      const X=mx(t.Q),Y=my(Math.max(t.H,0));
+      c.fillStyle=col; c.beginPath(); c.arc(X,Y,5,0,7); c.fill();
+      c.strokeStyle='#0B1512'; c.lineWidth=2; c.beginPath(); c.arc(X,Y,5,0,7); c.stroke();
+      c.fillStyle=col; c.fillText(t.id,X,Y-9);
+    }
+  }
+}
+
+/* =====================================================================
+   TRENDS — DCS style, each pen scaled 0–100% of its own range
+   ===================================================================== */
+const PENS=[
+ {k:'FA', lbl:'F K-A t/h',   col:'#56C8FF', rng:[0,700],  get:()=>trains[0].mFwd, on:true},
+ {k:'FB', lbl:'F K-B t/h',   col:'#FFB03A', rng:[0,700],  get:()=>trains[1].mFwd, on:true},
+ {k:'FT', lbl:'F TOTAL t/h', col:'#FFE95E', rng:[0,800],  get:()=>G.fic.pv, on:true},
+ {k:'SP', lbl:'FIC SP t/h',  col:'#FFFFFF', rng:[0,800],  get:()=>G.fic.sp, on:true, dash:[4,4]},
+ {k:'NA', lbl:'SPD A %',     col:'#7DE8A8', rng:[0,110],  get:()=>trains[0].n*100, on:false},
+ {k:'NB', lbl:'SPD B %',     col:'#F07AE8', rng:[0,110],  get:()=>trains[1].n*100, on:false},
+ {k:'VA', lbl:'ASV A %',     col:'#7DE8A8', rng:[0,100],  get:()=>trains[0].asv, on:true, dash:[7,3]},
+ {k:'VB', lbl:'ASV B %',     col:'#F07AE8', rng:[0,100],  get:()=>trains[1].asv, on:false, dash:[7,3]},
+ {k:'P2', lbl:'P2 A bara',   col:'#FF8C5A', rng:[0,90],   get:()=>trains[0].P2, on:false},
+];
+const TRN=600; // samples, 1 per sim-second, 10 min
+for(const p of PENS) p.buf=new Float32Array(TRN).fill(NaN);
+let trHead=0, trAcc=0;
+function sampleTrend(dt){
+  trAcc+=dt;
+  while(trAcc>=1){ trAcc-=1;
+    for(const p of PENS) p.buf[trHead]=p.get();
+    trHead=(trHead+1)%TRN;
+  }
+}
+const trCv=$('trCv'), tctx=trCv.getContext('2d');
+function drawTrend(){
+  const c=tctx,W=trCv.width,H=trCv.height, x0=34,y0=H-22,w=W-x0-8,h=y0-10;
+  c.clearRect(0,0,W,H);
+  c.strokeStyle='#1d2a26'; c.fillStyle='#7fa197'; c.font='9px Consolas,monospace'; c.textAlign='right';
+  for(let g=0;g<=4;g++){ const Y=y0-h*g/4; c.beginPath(); c.moveTo(x0,Y); c.lineTo(x0+w,Y); c.stroke(); c.fillText(g*25,x0-4,Y+3); }
+  c.textAlign='center';
+  for(let m=0;m<=10;m+=2){ const X=x0+w*(1-m/10); c.beginPath(); c.moveTo(X,y0); c.lineTo(X,y0-h); c.strokeStyle='#16211d'; c.stroke(); c.fillText('-'+m+'m',X,y0+13); }
+  for(const p of PENS){ if(!p.on) continue;
+    c.strokeStyle=p.col; c.lineWidth=1.6; c.setLineDash(p.dash||[]);
+    c.beginPath(); let started=false;
+    for(let i=0;i<TRN;i++){
+      const v=p.buf[(trHead+i)%TRN]; if(isNaN(v)){started=false;continue;}
+      const f=clamp((v-p.rng[0])/(p.rng[1]-p.rng[0]),0,1);
+      const X=x0+w*i/(TRN-1), Y=y0-h*f;
+      started?c.lineTo(X,Y):c.moveTo(X,Y); started=true;
+    }
+    c.stroke();
+  }
+  c.setLineDash([]);
+}
+function buildLegend(){
+  $('penLegend').innerHTML=PENS.map(p=>
+    `<span class="pen${p.on?'':' off'}" data-k="${p.k}"><s style="background:${p.col}"></s>${p.lbl} <span class="pv" id="pv${p.k}">--</span></span>`).join('');
+  for(const el of document.querySelectorAll('.pen')) el.addEventListener('click',()=>{
+    const p=PENS.find(q=>q.k===el.dataset.k); p.on=!p.on; el.classList.toggle('off',!p.on);
+  });
+}
+
+/* =====================================================================
+   RAIL / FACEPLATES / BUTTONS
+   ===================================================================== */
+function selectTrain(id){ SEL=trains.find(t=>t.id===id);
+  $('tabA').classList.toggle('on',id==='A'); $('tabB').classList.toggle('on',id==='B');
+  $('selTag').textContent='K-4101'+id;
+  $('sicSp').value=SEL.nSP; $('ascOp').value=SEL.ascTgt??SEL.asv;
+}
+$('tabA').onclick=()=>selectTrain('A'); $('tabB').onclick=()=>selectTrain('B');
+
+function buildSeq(){ $('seqSteps').innerHTML=SEQ_STEPS.map(s=>`<li id="sq_${s[0]}"><span class="st"></span>${s[1]}</li>`).join(''); }
+function updRail(){
+  const t=SEL;
+  // state chip
+  const chip=$('stChip');
+  chip.textContent= t.state + (t.state==='TRIPPED'&&t.lockout>0? ` (LOCKOUT ${t.lockout.toFixed(0)}s)`:'' );
+  chip.className='stateChip '+(t.state==='RUNNING'?'run':t.state==='TRIPPED'?'trip':['CRANK','IGNITE','WARMUP','ACCEL','STOPPING','COAST'].includes(t.state)?'seq':'');
+  // toggle buttons reflect state
+  $('btnLO').classList.toggle('on',t.loPump);   $('btnSeal').classList.toggle('on',t.sealGas);
+  $('btnXvS').classList.toggle('on',t.xvS);     $('btnXvD').classList.toggle('on',t.xvD);
+  $('btnPress').classList.toggle('on',t.casP>G.Ps*0.9);
+  // permissives
+  $('permList').innerHTML=permList(t).map(p=>`<span><span class="lamp${p[1]?' ok':''}"></span>${p[0]}</span>`).join('');
+  // sequence steps
+  const idx=seqIdx(t);
+  SEQ_STEPS.forEach((s,i)=>{ const li=$('sq_'+s[0]);
+    li.className= i<idx?'done': (i===idx&&t.state!=='STOPPED'&&t.state!=='TRIPPED'&&t.state!=='COAST'&&t.state!=='STOPPING')||(i===idx&&i===0)?'act':''; });
+  // SIC
+  $('sicModeTag').textContent=t.sicMode; $('sicPv').textContent=(t.n*100).toFixed(1);
+  $('sicPvBar').style.width=clamp(t.n*100/110*100,0,100)+'%';
+  $('sicSpMark').style.left=clamp(t.nSP/110*100,0,100)+'%';
+  $('sicSpV').textContent=(+$('sicSp').value).toFixed(1);
+  // ASC
+  $('ascModeTag').textContent=t.ascMode;
+  const mg=t.state==='RUNNING'&&t.Q>200? t.margin : null;
+  $('ascMg').textContent= mg===null?'--':mg.toFixed(1);
+  $('ascMgBar').style.width= mg===null?0:clamp(mg/40*100,0,100)+'%';
+  $('ascMgBar').style.background= mg!==null&&mg<G.margin*100?'#E13B2F':'#3fae67';
+  $('ascMgMark').style.left=clamp(G.margin*100/40*100,0,100)+'%';
+  $('ascOpV').textContent=t.asv.toFixed(0);
+  if(t.ascMode==='AUTO') $('ascOp').value=t.asv;
+  // FIC
+  $('ficModeTag').textContent=G.fic.mode;
+  $('ficPv').textContent=G.fic.pv.toFixed(0); $('ficPvBar').style.width=clamp(G.fic.pv/800*100,0,100)+'%';
+  $('ficSpMark').style.left=clamp(G.fic.sp/800*100,0,100)+'%';
+  $('ficSpV').textContent=G.fic.sp; $('ficOut').textContent=G.fic.out.toFixed(1);
+  $('ficOutBar').style.width=clamp((G.fic.out-60)/50*100,0,100)+'%';
+  // pen legend live values
+  for(const p of PENS){ const e=$('pv'+p.k); if(e) e.textContent=p.get().toFixed(0); }
+}
+
+/* ---------- operator actions ---------- */
+function opLog(msg){ log('OP: '+msg,'E'); }
+$('btnLO').onclick  =()=>{ SEL.loPump=!SEL.loPump; opLog(`lube oil pump K-4101${SEL.id} ${SEL.loPump?'START':'STOP'}`); };
+$('btnSeal').onclick=()=>{ SEL.sealGas=!SEL.sealGas; opLog(`seal gas K-4101${SEL.id} ${SEL.sealGas?'IN SERVICE':'ISOLATED'}`); };
+$('btnXvS').onclick =()=>{ SEL.xvS=!SEL.xvS; opLog(`suction XV K-4101${SEL.id} ${SEL.xvS?'OPEN':'CLOSE'}`); };
+$('btnXvD').onclick =()=>{ SEL.xvD=!SEL.xvD; opLog(`discharge XV K-4101${SEL.id} ${SEL.xvD?'OPEN':'CLOSE'}`); };
+$('btnPress').onclick=()=>{ const t=SEL;
+  if(!['STOPPED','TRIPPED'].includes(t.state)) return;
+  if(!t.xvS){ raise('OPR','PRESSURIZE BLOCKED — OPEN SUCTION XV FIRST','W'); return; }
+  t.pzTgt=suctP(); opLog(`equalizing K-4101${t.id} casing to suction`); };
+$('btnDeprs').onclick=()=>{ const t=SEL;
+  if(!['STOPPED','TRIPPED'].includes(t.state)) return;
+  t.pzTgt=1.0; opLog(`blowdown K-4101${t.id} casing to flare`); };
+$('btnReset').onclick=()=>{ const t=SEL;
+  if(t.state!=='TRIPPED'){ return; }
+  if(t.lockout>0){ raise('OPR2',`RESET BLOCKED — LOCKOUT ${t.lockout.toFixed(0)} s REMAINING`,'W'); return; }
+  if(t.n>0.01){ raise('OPR2','RESET BLOCKED — ROTOR NOT AT STANDSTILL','W'); return; }
+  t.state='STOPPED'; t.trip=null; t.stoppedLog=false; clearAlm('TRIP'+t.id);
+  opLog(`trip reset K-4101${t.id} — first-out was: ${t.firstOut}`); };
+$('btnStart').onclick=()=>{ const t=SEL;
+  if(t.state!=='STOPPED'){ raise('OPR3','START BLOCKED — MACHINE NOT IN STOPPED STATE','W'); return; }
+  if(!permOK(t)){ raise('OPR3',`START BLOCKED K-4101${t.id} — PERMISSIVE NOT MET`,'W'); return; }
+  t.state='CRANK'; t.stepT=0; opLog(`GT-4101${t.id} start — crank & purge`); };
+$('btnStop').onclick=()=>{ const t=SEL;
+  if(!['RUNNING','ACCEL','WARMUP','IGNITE','CRANK'].includes(t.state)) return;
+  if(t.state==='CRANK'||t.state==='IGNITE'){ t.state='COAST'; t.flame=false; }
+  else t.state='STOPPING';
+  t.sicMode='MAN'; opLog(`normal stop K-4101${t.id} — unload, open ASV, fuel off`); };
+$('btnEsd').onclick=()=>{ doTrip(SEL,'OPERATOR ESD'); opLog(`ESD pushbutton K-4101${SEL.id}`); };
+
+$('sicSp').oninput=e=>{ SEL.nSP=+e.target.value; SEL.sicMode='MAN'; };
+$('sicUp').onclick=()=>{ $('sicSp').value=+$('sicSp').value+0.5; $('sicSp').oninput({target:$('sicSp')}); };
+$('sicDn').onclick=()=>{ $('sicSp').value=+$('sicSp').value-0.5; $('sicSp').oninput({target:$('sicSp')}); };
+$('sicMode').onclick=()=>{ SEL.sicMode=SEL.sicMode==='AUTO'?'MAN':'AUTO';
+  if(SEL.sicMode==='MAN'){ $('sicSp').value=SEL.nSP=clamp(SEL.n*100,70,106); }
+  opLog(`SIC-4101${SEL.id} to ${SEL.sicMode}`); };
+$('ascOp').oninput=e=>{ if(SEL.ascMode==='MAN') SEL.ascTgt=+e.target.value; };
+$('ascUp').onclick=()=>{ $('ascOp').value=+$('ascOp').value+2; $('ascOp').oninput({target:$('ascOp')}); };
+$('ascDn').onclick=()=>{ $('ascOp').value=+$('ascOp').value-2; $('ascOp').oninput({target:$('ascOp')}); };
+$('ascMode').onclick=()=>{ const t=SEL;
+  if(t.state!=='RUNNING'){ raise('OPR4','ASC MANUAL ONLY AVAILABLE WHEN RUNNING','W'); return; }
+  t.ascMode=t.ascMode==='AUTO'?'MAN':'AUTO';
+  if(t.ascMode==='MAN'){ t.ascTgt=t.asv; $('ascOp').value=t.asv;
+    raise('ASCM'+t.id,`UIC-4103${t.id} IN MANUAL — SURGE PROTECTION DEGRADED`,'W'); }
+  else clearAlm('ASCM'+t.id);
+  opLog(`UIC-4103${t.id} to ${t.ascMode}`); };
+$('ficSp').oninput=e=>{ G.fic.sp=+e.target.value; };
+$('ficUp').onclick=()=>{ $('ficSp').value=G.fic.sp=+$('ficSp').value+5; };
+$('ficDn').onclick=()=>{ $('ficSp').value=G.fic.sp=+$('ficSp').value-5; };
+$('ficMode').onclick=()=>{ G.fic.mode=G.fic.mode==='AUTO'?'MAN':'AUTO'; opLog('FIC-4100 to '+G.fic.mode); };
+</script>
+
+<script>
+/* =====================================================================
+   BANNER / JOURNAL / HORN
+   ===================================================================== */
+function fmtT(s){ const h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=Math.floor(s%60);
+  return [h,m,ss].map(v=>String(v).padStart(2,'0')).join(':'); }
+function updBanner(){
+  let top=null;
+  for(const [k,a] of activeAlm) if(a.unack&&(!top||a.pri==='T')) top=a;
+  const b=$('bannerMsg');
+  if(top){ b.textContent=top.txt; b.className='alm flash'; }
+  else if(activeAlm.size){ const a=[...activeAlm.values()].pop();
+    b.textContent=a.txt; b.className='alm'; }
+  else { b.textContent='SYSTEM READY — NO ALARM'; b.className=''; }
+}
+function updJournal(){
+  if(!dirtyJournal) return; dirtyJournal=false;
+  const rows=journal.slice(-120).reverse().filter(j=>jrFilter==='ALL'||'AWT'.includes(j.cls));
+  $('almBody').innerHTML=rows.map(j=>{
+    const unack=[...activeAlm.values()].some(a=>a.unack&&a.txt===j.txt);
+    return `<tr class="${j.cls}${unack?' unack':''}"><td>${fmtT(j.t)}</td><td>${j.txt}</td></tr>`;
+  }).join('');
+}
+$('btnAck').onclick=()=>{ for(const a of activeAlm.values()) a.unack=false; dirtyJournal=true; };
+$('jrAll').onclick=()=>{ jrFilter='ALL'; dirtyJournal=true; };
+$('jrAlm').onclick=()=>{ jrFilter='ALM'; dirtyJournal=true; };
+// horn
+let AC=null,lastBeep=0;
+function horn(now){
+  if(!hornOn||!beepReq) return;
+  const anyUnack=[...activeAlm.values()].some(a=>a.unack);
+  if(!anyUnack){ beepReq=false; return; }
+  if(now-lastBeep<800) return; lastBeep=now;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type='square'; o.frequency.value=880; g.gain.value=0.05;
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+0.14);
+  }catch(e){}
+}
+$('btnHorn').onclick=()=>{ hornOn=!hornOn; $('btnHorn').textContent='HORN: '+(hornOn?'ON':'OFF'); };
+
+/* =====================================================================
+   CURVE LAB sliders + INSTRUCTOR
+   ===================================================================== */
+function bindLab(id,fn,fmt){ const e=$(id);
+  e.oninput=()=>{ fn(+e.value); $(id+'V').textContent=fmt(+e.value); }; }
+bindLab('lbPs',v=>G.Ps=v,        v=>v.toFixed(1));
+bindLab('lbTs',v=>G.T1=v+273.15, v=>v.toFixed(0));
+bindLab('lbMw',v=>G.MW=v,        v=>v.toFixed(1));
+bindLab('lbPd',v=>G.Phdr=v,      v=>v.toFixed(1));
+bindLab('lbMg',v=>G.margin=v/100,v=>v.toFixed(0));
+$('dsFeed').onclick =()=>{ G.dist.feed=5; G.dist.feedT=90; log('INSTRUCTOR: feed dip — suction header −5 bar for 90 s','W'); };
+$('dsPipe').onclick =()=>{ G.dist.pipe=5; G.dist.pipeT=120; log('INSTRUCTOR: pipeline packing — header +5 bar for 120 s','W'); };
+$('dsHot').onclick  =()=>{ G.dist.hot=!G.dist.hot; G.Tamb=G.dist.hot?35:28;
+  log(`INSTRUCTOR: ambient ${G.Tamb} °C ${G.dist.hot?'(GT derated)':''}`,'W'); };
+$('dsSlugA').onclick=()=>{ trains[0].slug=true; log('INSTRUCTOR: liquid slug to V-4104A','W'); };
+$('dsSlugB').onclick=()=>{ trains[1].slug=true; log('INSTRUCTOR: liquid slug to V-4104B','W'); };
+$('dsSealA').onclick=()=>{ trains[0].sealGas=false; log('INSTRUCTOR: seal gas booster failure train A','W'); };
+$('btnInstr').onclick=()=>$('instrModal').classList.add('open');
+$('instrClose').onclick=()=>$('instrModal').classList.remove('open');
+
+/* =====================================================================
+   TIME CONTROL + MAIN LOOP
+   ===================================================================== */
+for(const b of document.querySelectorAll('.tf')) b.onclick=()=>{
+  G.tf=+b.dataset.tf;
+  document.querySelectorAll('.tf').forEach(x=>x.classList.toggle('on',x===b));
+};
+$('btnPause').onclick=()=>{ G.frozen=!G.frozen; $('btnPause').classList.toggle('on',G.frozen);
+  $('btnPause').textContent=G.frozen?'RESUME':'FREEZE'; };
+
+let lastRT=performance.now(), frame=0;
+function loop(now){
+  const rdt=Math.min((now-lastRT)/1000,0.25); lastRT=now;
+  if(!G.frozen){
+    let sim=rdt*G.tf;
+    while(sim>0){ const dt=Math.min(sim,0.1); tick(dt); sim-=dt; }
+  }
+  frame++;
+  updMimic(); updRail(); updBanner(); horn(now);
+  if(frame%3===0){ drawMap(); drawTrend(); updJournal(); }
+  $('clock').textContent=fmtT(G.simT);
+  requestAnimationFrame(loop);
+}
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+buildMimic(); buildSeq(); buildLegend(); selectTrain('A');
+log('OTS initialised — U-4100 sales gas compression, both machines shut down and depressurized.','E');
+log('Open HELP / SOP for the start-up procedure and training exercises.','E');
+window.OTS={G,trains,tick,MAP,headReq,QsurgeH,doTrip};   // debug/testing hook
+requestAnimationFrame(loop);
+</script>
+
+<script>
+/* =====================================================================
+   HELP / SOP / THEORY — consolidated from Bahadori, "Natural Gas
+   Processing" (compression chapter) and GPSA Engineering Data Book
+   Section 13 relationships, adapted to this 2×50% sales gas unit.
+   ===================================================================== */
+const HELP={
+'OVERVIEW':`
+<h2>What you are looking at</h2>
+<p>U-4100 compresses dried sales gas from the dehydration unit (suction ~40 bara, 40&nbsp;&deg;C)
+into the export pipeline (~69 bara). There are <b>two identical 50% trains</b>, K-4101A and
+K-4101B: each is a <b>single-stage barrel (radially-split) centrifugal compressor with 7 impellers
+on one shaft</b>, driven directly by a gas turbine, with <b>tandem dry gas seals</b> on both shaft ends.</p>
+<ul>
+<li><b>One machine</b> covers roughly <b>350&ndash;480 t/h</b>. Below ~350 t/h the operating point falls
+inside the anti-surge control line and the recycle valve starts to open (you keep compressing the
+same gas twice &mdash; wasted fuel).</li>
+<li><b>Two machines in parallel</b> take the plant to <b>~650 t/h</b> (about 325 t/h each &mdash; note each
+runs closer to its control line, so both may carry a small recycle at low total load).</li>
+</ul>
+<h2>Screen guide</h2>
+<ul>
+<li><b>Mimic</b> &mdash; click a train to select it. Yellow = suction, orange = discharge, dashed cyan = anti-surge recycle around each machine (discharge cooler &rarr; suction).</li>
+<li><b>FIC-4100</b> &mdash; plant master flow controller. In AUTO it moves the speed setpoint of every machine whose SIC is in AUTO (equal load sharing).</li>
+<li><b>SIC-4101</b> &mdash; GT speed governor faceplate for the selected train (70&ndash;106%).</li>
+<li><b>UIC-4103</b> &mdash; anti-surge controller. Watch the MARGIN bar: distance of the operating point from the surge line. AUTO opens the ASV fast / closes it slowly.</li>
+<li><b>Compressor map</b> &mdash; live operating points A/B on the speed lines, red surge line, yellow control line, and the blue dashed <i>system curve</i> (head the pipeline demands). The sliders under it are the <b>Curve Lab</b>.</li>
+<li><b>&times;4 speed</b> is default so purge/warm-up timers don't bore you; use &times;1 for realism.</li>
+</ul>`,
+'STARTUP':`
+<h2>Normal start-up (do this per train)</h2>
+<ol>
+<li><b>Lube oil</b> &mdash; start the LO pump, wait for &gt;1.5 barg. (Bearings before anything else.)</li>
+<li><b>Seal gas</b> &mdash; put dry seal gas in service; the tandem dry gas seals need a clean gas film
+and positive dP <i>before</i> the casing sees pressure &mdash; a dry gas seal must never run dirty or wet.</li>
+<li><b>Line-up</b> &mdash; open suction XV and discharge XV. The check valve stops reverse flow from the header.</li>
+<li><b>ASV 100% open</b> &mdash; the machine must start on <b>full recycle</b>: at low speed it cannot make
+pipeline pressure, so it pumps around its own loop through the discharge cooler.</li>
+<li><b>Pressurize</b> &mdash; equalize the casing to suction pressure. Starting a pressurized casing keeps
+the seals healthy and avoids a huge settle-out swing.</li>
+<li><b>START GT</b> &mdash; the auto sequence: <i>crank &amp; purge</i> (starter motor spins the string while air/fuel
+paths are purged), <i>ignition</i>, <i>warm-up</i> at idle, <i>accelerate</i> to minimum governor 70%.</li>
+<li><b>Load</b> &mdash; raise SIC speed. Around ~90% the compressor's discharge pressure exceeds header
+pressure, the <b>check valve swings open</b> and forward flow starts. The ASC then closes the recycle
+as flow grows. Put SIC in AUTO to hand the machine to FIC-4100.</li>
+</ol>
+<div class="note">Watch the map while loading: the operating point climbs up the speed lines and moves
+right, away from the surge line, as the recycle closes.</div>`,
+'SHUTDOWN & TRIP':`
+<h2>Normal (planned) stop</h2>
+<ol>
+<li>Take SIC to MAN and press <b>NORMAL STOP</b>: the sequence unloads to minimum governor,
+opens the ASV fully (machine back on full recycle &mdash; check valve closes so the pipeline can't blow back),
+then closes the GT fuel valve.</li>
+<li>The string coasts down. The trapped gas equalizes to <b>settle-out pressure</b> (between suction and
+discharge). Keep <b>seal gas in service</b> while pressurized!</li>
+<li>Blowdown to flare only if maintenance needs the casing gas-free.</li>
+</ol>
+<h2>What a trip looks like</h2>
+<p>A trip is instant: fuel slams shut, the <b>ASV slams fully open</b> (this is the anti-surge system's most
+important move &mdash; a coasting compressor against a packed discharge line would surge violently), the
+check valve drops shut, and the rotor coasts to standstill at settle-out pressure.</p>
+<h2>Restart after a trip</h2>
+<ol>
+<li>Read the <b>first-out</b> cause in the journal and fix it (that's the point of first-out logic).</li>
+<li>Wait out the <b>lockout timer</b> (cool-down / starter protection), rotor at standstill.</li>
+<li>Press <b>RESET</b>. Casing is usually still pressurized &mdash; a <i>hot restart</i>: you skip
+pressurization, but <b>crank &amp; purge is never skipped</b> (unburned fuel in the GT exhaust must be swept).</li>
+<li>Then the start-up sequence as normal. If demand was being carried by the other machine at its
+capacity limit, restore FIC AUTO and let load-sharing rebalance.</li>
+</ol>`,
+'SURGE & RECYCLE':`
+<h2>Why surge matters</h2>
+<p>Surge is flow reversal through the whole machine: below a minimum flow the impellers can no longer
+hold the discharge pressure, flow snaps backwards, pressure collapses, flow re-establishes, and the
+cycle repeats about once a second &mdash; pounding thrust bearings and seals. A few cycles is an
+emergency; the protection trips the machine at 3.</p>
+<h2>The anti-surge (recycle) loop</h2>
+<p>The ASV takes cooled discharge gas back to suction, so the <i>compressor</i> can see high flow even
+when the <i>pipeline</i> takes little. The controller keeps the operating point right of the
+<b>control line</b> = surge flow &times; (1 + margin). Opening is fast, closing is deliberately slow.</p>
+<h2>How the operating point moves (fan laws)</h2>
+<div class="eq">Q &prop; N &nbsp;&nbsp;|&nbsp;&nbsp; H &prop; N&sup2; &nbsp;&nbsp;|&nbsp;&nbsp; Power &prop; N&sup3;<br>
+Surge line: H<sub>surge</sub> &asymp; H<sub>s,100</sub>&middot;(Q/Q<sub>s,100</sub>)&sup2; &mdash; a parabola through the speed-line peaks</div>
+<p>The pipeline fixes the head you must generate (system curve). Turning the speed down moves the
+speed line down; the intersection with the system curve slides <b>left toward surge</b>. That is why
+minimum turndown on one machine is ~350 t/h &mdash; below that the ASC must recycle.</p>
+<h2>Things to try in the Curve Lab</h2>
+<ul>
+<li><b>Raise pipeline pressure</b> &rarr; system curve moves up &rarr; margin shrinks at the same speed.</li>
+<li><b>Raise suction temperature or drop suction pressure</b> &rarr; lower density &rarr; more actual m&sup3;/h for the
+same t/h, and more head needed for the same ratio.</li>
+<li><b>Lower MW</b> &rarr; the same pressure ratio needs much more head (light gas is hard to compress).</li>
+<li><b>Widen the surge margin</b> &rarr; safer but recycles earlier (fuel cost). Narrow it and see how close you dare run.</li>
+</ul>`,
+'THEORY':`
+<h2>Polytropic relations used by this simulator</h2>
+<p>(As presented in Bahadori, <i>Natural Gas Processing</i>, and GPSA Data Book Section 13.)</p>
+<div class="eq">Polytropic head&nbsp;&nbsp; H<sub>p</sub> = Z&middot;R&middot;T&#8321;/MW &middot; n/(n&minus;1) &middot; [ (P&#8322;/P&#8321;)<sup>(n&minus;1)/n</sup> &minus; 1 ]&nbsp;&nbsp;[kJ/kg]<br>
+with&nbsp;&nbsp;(n&minus;1)/n = (k&minus;1)/(k&middot;&eta;<sub>p</sub>)</div>
+<div class="eq">Discharge temperature&nbsp;&nbsp;T&#8322; = T&#8321;&middot;(P&#8322;/P&#8321;)<sup>(n&minus;1)/n</sup><br>
+Gas power&nbsp;&nbsp;GHP = m&#775;&middot;H<sub>p</sub>/&eta;<sub>p</sub>&nbsp;&nbsp;&nbsp;Driver = GHP + mechanical losses</div>
+<div class="eq">Suction density&nbsp;&nbsp;&rho;&#8321; = P&#8321;&middot;MW/(Z&middot;R&middot;T&#8321;)&nbsp;&nbsp;&nbsp;&rarr;&nbsp;&nbsp;Q<sub>actual</sub> = m&#775;/&rho;&#8321;</div>
+<p>This unit: MW 18.2, k 1.28, Z 0.92, 40&rarr;69 bara gives H<sub>p</sub> &asymp; 75&ndash;80 kJ/kg &mdash; about
+11 kJ/kg per impeller across 7 wheels, a typical loading for a ~11,970 rpm barrel machine.
+At 480 t/h that is ~13.5 MW gas power against a 15.5 MW (ISO) gas turbine &mdash; and a GT loses roughly
+0.6%/&deg;C of capability above 15 &deg;C ambient, which is why the HOT DAY malfunction can pin you
+at the EGT limit before you reach full flow.</p>
+<h2>Why the map is drawn in Q<sub>actual</sub> and head</h2>
+<p>The impellers only know actual volumetric flow and the head they impart &mdash; not t/h. Changing
+P&#8321;, T&#8321; or MW re-maps where the same t/h lands on the same curve. That is exactly what the
+Curve Lab sliders demonstrate.</p>
+<h2>Dry gas seals (tandem)</h2>
+<p>Two seal stages in series per shaft end; clean, dry seal gas at positive dP feeds the primary seal;
+the secondary is a backup. Rules the sim enforces: seal gas <b>before</b> pressurization, kept on at
+settle-out, low seal dP alarms then trips the machine.</p>`,
+'BREAK IT':`
+<h2>Ways to trip it (each is a classic real-plant event — try them all)</h2>
+<table>
+<tr><th>Action</th><th>What happens</th><th>First-out</th></tr>
+<tr><td>UIC to MAN, close the ASV, then lower FIC SP below ~340 t/h on one machine</td>
+<td>Operating point crosses the surge line; flow oscillates, vibration climbs</td><td>ANTI-SURGE PROTECTION</td></tr>
+<tr><td>Stop the lube oil pump while running</td><td>Bearing pressure collapses in seconds</td><td>LUBE OIL PRESS LL</td></tr>
+<tr><td>Isolate seal gas while running or pressurized</td><td>Seal dP decays; alarm, then trip</td><td>SEAL GAS DP LL</td></tr>
+<tr><td>Close the suction XV while running</td><td>Suction pressure collapses</td><td>SUCTION PRESS LL</td></tr>
+<tr><td>SIC MAN to 106% and inject a load rejection</td><td>Overspeed on light load</td><td>GT OVERSPEED</td></tr>
+<tr><td>Instructor: FEED DIP with no operator action</td><td>Low header pressure, rising head demand</td><td>SUCTION PRESS LL / SURGE</td></tr>
+<tr><td>Instructor: SCRUBBER SLUG</td><td>Level HH in seconds &mdash; liquid must never reach the wheels</td><td>SCRUBBER LEVEL HH</td></tr>
+<tr><td>Long full-recycle operation at high speed</td><td>Suction heats up (recycle loop), discharge temp climbs</td><td>DISCH TEMP HH</td></tr>
+</table>
+<h2>Training exercises</h2>
+<ol>
+<li><b>Cold start to 480 t/h</b> on K-4101A only, FIC in AUTO. Target: no alarms.</li>
+<li><b>Load raise 480&rarr;650 t/h</b>: start K-4101B while A carries the plant, sync it in, watch load sharing split the flow.</li>
+<li><b>Turndown</b>: drop FIC SP to 350 with both running &mdash; watch both ASVs crack open. Decide when one machine should be stopped instead.</li>
+<li><b>Trip &amp; recover</b>: instructor slugs V-4104A at full plant load; B hits its capacity limit; recover A with a hot restart.</li>
+<li><b>Surge demo</b>: one machine at 350 t/h, UIC to MAN and close the ASV &mdash; margin erodes but holds. Now lower FIC SP toward 300 and watch the operating point cross the surge line. Put UIC back in AUTO mid-surge and see if it can still save the machine.</li>
+</ol>`
+};
+(function buildHelp(){
+  const tabs=$('helpTabs'), body=$('helpBody');
+  const keys=Object.keys(HELP);
+  tabs.innerHTML=keys.map((k,i)=>`<button class="b3d${i?'':' sel'}" data-h="${k}">${k}</button>`).join('');
+  body.innerHTML=HELP[keys[0]];
+  tabs.addEventListener('click',e=>{ const k=e.target.dataset.h; if(!k) return;
+    body.innerHTML=HELP[k];
+    tabs.querySelectorAll('.b3d').forEach(b=>b.classList.toggle('sel',b===e.target));
+    body.scrollTop=0;
+  });
+})();
+$('btnHelp').onclick=()=>$('helpModal').classList.add('open');
+$('helpClose').onclick=()=>$('helpModal').classList.remove('open');
+</script>
